@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { InstancedMesh } from 'three'
+import { InstancedMesh, Matrix4 } from 'three'
 import { CityBuilder } from '../src/engine/CityBuilder'
 import { NpcManager } from '../src/engine/NpcManager'
-import { gatehouse, hall, tower } from '../src/engine/architecture'
+import { gatehouse, hall, silhouette, tower } from '../src/engine/architecture'
 import { figure } from '../src/engine/figures'
 import { periods } from '../src/engine/TimelineManager'
 import { routes, TourGuideManager } from '../src/engine/TourGuideManager'
@@ -29,6 +29,9 @@ test('近景人物与楼阁 · 图集没有缺失或越界的 UV，模型数据�
     gatehouse(),
     hall(2, true),
     hall(),
+    silhouette(2, true, true),
+    silhouette(2, true),
+    silhouette(1, false),
     tower(),
     ...Array.from({ length: 7 }, (_, i) => figure(i - 1)),
   ]) {
@@ -124,7 +127,27 @@ for (const era of Object.values(periods)) {
     people.update(0.1, p, 0, 0, 0, true, false, false)
     assert.equal(people.near.length, 0)
   })
-  if (era.id === 'high')
+  if (era.id === 'high') {
+    test('宫殿落点 · 手机与桌面都只显示一个精细主殿', () => {
+      const mat = new Matrix4()
+      for (const id of ['taiji', 'daming', 'xing']) {
+        const site = city.sites.find((s) => s.id === id)!
+        const p = site.arrival!
+        for (const low of [true, false]) {
+          city.batches.focus(p, low, p.yaw, low ? 390 / 844 : 1100 / 700)
+          const matches: string[] = []
+          city.root.traverseVisible((m) => {
+            if (!(m instanceof InstancedMesh) || !m.name.startsWith('hall2true')) return
+            for (let i = 0; i < m.count; i++) {
+              m.getMatrixAt(i, mat)
+              if (mat.elements[12] === site.x && Math.abs(mat.elements[14] - site.z) < 17)
+                matches.push(m.name)
+            }
+          })
+          assert.deepEqual(matches, ['hall2true'], `${site.name} low=${low}`)
+        }
+      }
+    })
     test('静态绘制预算', () => {
       for (const p of [pose(0, 398), pose(0, 95), pose(-256, -12), pose(0, -266)]) {
         city.batches.focus(p, false)
@@ -149,4 +172,5 @@ for (const era of Object.values(periods)) {
         assert.ok(faces < 200000)
       }
     })
+  }
 }

@@ -207,6 +207,7 @@ export class CityBuilder {
       rich ? 185 : 105,
       site,
       this.timber,
+      this.timber,
     )
     const w = (rich ? 19 : 10) * scale,
       d = (rich ? 9 : 7) * scale,
@@ -303,6 +304,7 @@ export class CityBuilder {
       72,
       195,
       g.id,
+      this.timber,
       this.timber,
     )
     for (const s of both) {

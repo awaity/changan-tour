@@ -217,9 +217,10 @@ export class Batches {
     reach: number,
     site?: string,
     material: T.Material = this.palette,
+    farMaterial: T.Material = this.palette,
   ) {
     this.put(id, detail, m, tint, cut, material, true, 0, site)
-    this.put(id + '-far', simple, m, tint, reach, this.palette, false, cut, site)
+    this.put(id + '-far', simple, m, tint, reach, farMaterial, false, cut, site)
   }
   replace(site: string) {
     this.replaced.add(site)
@@ -253,14 +254,16 @@ export class Batches {
       const mesh = b.mesh
       if (!mesh) continue
       let n = 0
-      const factor = low ? 0.72 : 1,
-        limit = (b.reach * factor) ** 2,
-        min = (b.minimum * factor) ** 2
+      const limit = b.reach ** 2,
+        min = b.minimum ** 2
       for (const v of b.items) {
         const dx = p.x - v.x,
           dz = p.z - v.z,
           dist = dx * dx + dz * dz
-        if (dist > limit || dist < min || (v.site && this.replaced.has(v.site))) continue
+        // 地标传送点按高配的切换距离布置。远近两批必须同时保留这条分界线。
+        const range = low && !v.site ? dist / (0.72 * 0.72) : dist
+        if (range > limit || (min > 0 && range <= min) || (v.site && this.replaced.has(v.site)))
+          continue
         // 仅裁掉远端实例，留出相机后退、斜视及日影的余量。
         if (
           dist > 48 ** 2 &&

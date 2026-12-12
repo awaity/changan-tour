@@ -476,16 +476,36 @@ export function tree(variant: number) {
   }
   return m.finish()
 }
-// 远景保留轮廓与色块，瓦垄、斗拱和窗格只在近处展开。
+// 远景用贴片保留开间、透光窗和门扇，瓦垄、斗拱只在近处展开。
 export function silhouette(levels: number, rich: boolean, gate = false) {
   const m = new Model()
   for (let i = 0; i < levels; i++) {
     const y = gate ? 7 + i * 4.8 : 0.4 + i * 4.7,
       w = gate ? 31 - i * 7 : rich ? 18 - i * 3 : 9,
-      d = rich ? 8 : 6,
-      h = rich ? 3.95 : 2.8
+      d = gate ? 7 - i : rich ? 8 - i : 6,
+      h = gate ? (i ? 3.1 : 3.65) : rich ? 3.95 : 2.8,
+      bays = gate ? 11 - i * 2 : rich ? 7 - i * 2 : 3,
+      step = w / bays
     m.block(rich ? red : '#dec599', 0, y + h / 2, 0, w, h, d)
     m.block(wood, 0, y + h * 0.56, 0, w * 0.97, h * 0.37, d + 0.1)
+    for (const s of both) {
+      const z = s * (d / 2 + 0.076)
+      for (let j = 0; j < bays; j++) {
+        const door = j === (bays - 1) / 2,
+          base = door ? 0.34 : 0.66
+        panel(
+          m,
+          door ? finish.door : finish.lattice,
+          (j + 0.5) * step - w / 2,
+          y + base,
+          z,
+          step * 0.79,
+          h - base - 0.76,
+          s,
+          rich ? '#ffebd6' : '#d3c1a7',
+        )
+      }
+    }
     roof(m, w + (rich ? 5 : 3), d + 3, y + h, rich ? 2.65 : 1.8, false, false)
   }
   return m.finish()
