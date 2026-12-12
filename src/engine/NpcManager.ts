@@ -2,6 +2,8 @@ import * as T from 'three'
 import { distance, districts, markets } from '../data/city'
 import type { Person, Point, Profile } from '../data/types'
 import { dispose, matrix, Model, random } from './geometry'
+import { feminine, figure, limb } from './figures'
+import { contactShadow, costumeAtlas } from './portrait'
 import type { Obstacles } from './Obstacles'
 
 const roles = [
@@ -58,60 +60,47 @@ const colors = [
   '#bb8236',
   '#c06344',
 ]
-const hair = '#211e22',
-  gold = '#ffc86b',
-  belt = '#562f24',
-  skin = '#edb285'
-
-// 中心轴朝 -Z；高髻襦裙、圆领袍与幞头共用四肢枢轴。
-function costume(female: boolean, player = false) {
-  const m = new Model(),
-    c = player ? '#166267' : '#ffffff'
-  m.post(c, 0, 0.6, 0, female ? 0.77 : 0.68, female ? 1.08 : 0.84, 0.54, 0.55, 12)
-  m.post(c, 0, 1.17, 0, 0.45, 0.49, 0.35, 1.09)
-  m.post(female ? '#ca4f31' : belt, 0, female ? 1.15 : 1.01, 0, 0.5, 0.105, 0.41)
-  m.post(gold, 0, 1.058, 0, 0.49, 0.012, 0.41)
-  m.post('#fff0db', 0, 1.413, 0, 0.28, 0.06, 0.29)
-  m.post(skin, 0, 1.48, 0, 0.18, 0.16)
-  m.round(skin, 0, 1.654, -0.05, 0.427, 0.512, 0.43)
-  m.round(hair, 0, 1.738, 0.021, 0.48, 0.47, 0.48)
-  for (const s of [-1, 1]) {
-    m.round(hair, s * 0.083, 1.65, -0.245, 0.036, 0.05, 0.025)
-    m.round(skin, s * 0.2, 1.626, -0.03, 0.07, 0.11, 0.07)
-    m.block('#fff1c8', s * 0.105, 1.29, -0.154, 0.052, 0.33, 0.036, 0, 0, -s * 0.67)
-  }
-  if (female) {
-    m.round(hair, 0, 1.99, 0.112, 0.31, 0.37, 0.31)
-    m.round('#ffe092', 0.164, 1.946, 0, 0.13, 0.13, 0.1)
-    m.block(gold, 0, 1.947, 0.12, 0.61, 0.025, 0.025, 0, 0, 0.23)
-  } else {
-    m.post(hair, 0, 1.903, 0.02, 0.42, 0.247, 0.43, 0.76)
-    for (const s of [-1, 1])
-      m.block(hair, 0.16 * s, 1.65, 0.29, 0.059, 0.44, 0.06, 0, -0.19, -s * 0.37)
-  }
-  if (player) {
-    m.post('#233738', 0, 0.227, 0, 0.682, 0.077, 0.541, 0.99, 12)
-    for (const s of [-1, 1])
-      m.block(gold, s * 0.1, 0.575, 0.234, 0.014, 0.65, 0.023, 0, -0.05, -s * 0.1)
-    m.block('#9d3820', 0.019, 1.364, 0.19, 0.49, 0.124, 0.09)
-    m.block('#91291b', -0.111, 1.055, 0.263, 0.135, 0.65, 0.05, -0.25, 0, -0.3)
-    m.beam('#c59645', 0.07, [-0.33, 0.87, 0.241], [0.281, 1.463, 0.195])
-    m.round('#c48841', -0.32, 0.86, 0.181, 0.264, 0.32, 0.193)
-  }
-  return m.finish()
-}
-function limbs(leg: boolean) {
+// 远景只保留发型、衣带与摆动的袖口。高低模共用肩关节和脚底高度。
+function distant(female: boolean) {
   const m = new Model()
-  if (leg) {
-    m.post('#362725', 0, -0.29, 0, 0.145, 0.58)
-    m.round('#201c1d', 0, -0.545, -0.066, 0.194, 0.182, 0.32)
-  } else {
-    m.post('#ffffff', 0, -0.244, 0, 0.273, 0.59, 0.32, 0.66)
-    m.post('#e5bc76', 0, -0.5, 0, 0.283, 0.046, 0.33)
-    m.round(skin, 0, -0.59, 0, 0.146, 0.17, 0.146)
-  }
-  return m.finish()
+  m.post('#ffffff', 0, 0.63, 0, female ? 0.705 : 0.61, female ? 1.04 : 0.85, 0.52, 0.55)
+  m.post(female ? '#ffdfb0' : '#ffffff', 0, 1.24, 0, 0.368, 0.47, 0.294, 1.22)
+  m.post(female ? '#b5462c' : '#51362a', 0, female ? 1.19 : 1.049, 0, 0.416, 0.09, 0.34)
+  m.post('#e2a880', 0, 1.527, 0, 0.135, 0.149)
+  m.round('#edb089', 0, 1.698, -0.023, 0.23, 0.285, 0.222)
+  m.round('#251e22', 0, 1.739, 0.034, 0.262, 0.277, 0.247)
+  m.round('#211d22', 0, 1.861, 0.047, female ? 0.192 : 0.265, female ? 0.23 : 0.14, 0.18)
+  return m.finish(true)
 }
+
+function distantLimb(leg: boolean) {
+  const m = new Model()
+  m.post(
+    leg ? '#302322' : '#ffffff',
+    0,
+    -0.265,
+    0,
+    leg ? 0.14 : 0.231,
+    0.557,
+    leg ? 0.153 : 0.246,
+    leg ? 1 : 0.8,
+    6,
+  )
+  m.round(leg ? '#201c1d' : '#e9b287', 0, -0.57, -0.048, 0.119, 0.124, leg ? 0.26 : 0.121)
+  return m.finish(true)
+}
+const parts = [
+  'man',
+  'woman',
+  'arm',
+  'leg',
+  'sleeve',
+  'wide',
+  'boot',
+  'hero',
+  ...roles.map((r) => r[0]),
+]
+const heroBatch = parts.indexOf('hero')
 interface Walker extends Point, Person {
   heading: number
   stride: number
@@ -126,13 +115,15 @@ export class NpcManager {
   readonly walkers: Walker[] = []
   readonly near: Walker[] = []
   private readonly groups: T.InstancedMesh[] = []
-  private readonly mat = new T.MeshLambertMaterial({ vertexColors: true })
+  private readonly mat = new T.MeshLambertMaterial({ vertexColors: true, map: costumeAtlas() })
+  private elapsed = 0
   private readonly shadows = new T.InstancedMesh(
-    new T.CircleGeometry(0.5, 12).rotateX(-Math.PI / 2),
+    new T.PlaneGeometry().rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({
       color: '#3e291a',
       transparent: true,
-      opacity: 0.3,
+      opacity: 0.68,
+      map: contactShadow(),
       depthWrite: false,
     }),
     320,
@@ -152,13 +143,19 @@ export class NpcManager {
     this.shadows.frustumCulled = false
     this.root.add(this.shadows)
     for (const g of [
-      costume(false),
-      costume(true),
-      costume(false, true),
-      limbs(false),
-      limbs(true),
+      distant(false),
+      distant(true),
+      distantLimb(false),
+      distantLimb(true),
+      limb(false),
+      limb(false, true),
+      limb(true),
+      figure(-1),
+      ...roles.map((_, i) => figure(i)),
     ]) {
-      const mesh = new T.InstancedMesh(g, this.mat, 640)
+      const mesh = new T.InstancedMesh(g, this.mat, this.groups.length === heroBatch ? 1 : 320)
+      mesh.name = parts[this.groups.length]
+      mesh.receiveShadow = true
       mesh.frustumCulled = false
       mesh.castShadow = true
       mesh.count = 0
@@ -235,28 +232,73 @@ export class NpcManager {
     phase: number,
     index: number,
     color: string,
+    close: boolean,
+    id: number,
   ) {
     const player = index === -1,
-      swing = Math.sin(phase)
-    const world = matrix(x, y + Math.abs(swing) * 0.039, z, 1, 1, 1, yaw)
-    this.shadows.setMatrixAt(this.shadows.count++, matrix(x, 0.071, z, 0.87, 1, 0.49))
+      lady = feminine(index),
+      swing = Math.sin(phase),
+      scale = player ? 1 : (lady ? 0.93 : 0.99) + Math.sin(id * 3.7) * 0.036
+    const breath = Math.sin(this.elapsed * 2.4 + id) * 0.004
+    const world = matrix(
+      x,
+      y + 0.037 + Math.abs(swing) * 0.018,
+      z,
+      scale,
+      scale + breath,
+      scale,
+      yaw + 0.044 * swing,
+      0,
+      0.009 * swing,
+    )
+    const shade = 1 / (1 + y)
+    this.shadows.setMatrixAt(
+      this.shadows.count++,
+      matrix(x, 0.071, z, 1.22 * shade, 1, 0.87 * shade, yaw),
+    )
     const put = (group: number, m: T.Matrix4, c: string) => {
       const mesh = this.groups[group]
       mesh.setMatrixAt(mesh.count, m)
       mesh.setColorAt(mesh.count++, new T.Color(c))
     }
-    put(player ? 2 : [2, 4, 5].includes(index) ? 1 : 0, world, player ? '#ffffff' : color)
+    // 主角编号为 -1；各职业的近景躯干依角色表顺序紧随主角。
+    put(close ? heroBatch + 1 + index : lady ? 1 : 0, world, color)
     for (const s of [-1, 1]) {
       put(
-        3,
+        close ? (lady ? 5 : 4) : 2,
         world
           .clone()
-          .multiply(matrix(s * 0.292, 1.365, 0, 1, 1, 1, 0, -s * swing * 0.31, s * 0.11)),
-        player ? '#1e6c6c' : color,
+          .multiply(
+            matrix(
+              s * 0.216,
+              1.398,
+              0,
+              1,
+              1,
+              1,
+              0,
+              0.052 - s * swing * (lady ? 0.16 : 0.29),
+              s * (lady ? 0.2 : 0.138),
+            ),
+          ),
+        lady ? '#f4cda0' : color,
       )
       put(
-        4,
-        world.clone().multiply(matrix(s * 0.118, 0.63, 0, 1, 1, 1, 0, s * swing * 0.45)),
+        close ? 6 : 3,
+        world
+          .clone()
+          .multiply(
+            matrix(
+              s * 0.094,
+              0.63 + Math.max(0, s * Math.cos(phase)) * Math.min(1, Math.abs(phase)) * 0.055,
+              0,
+              1,
+              1,
+              1,
+              0,
+              s * swing * (lady ? 0.28 : 0.397),
+            ),
+          ),
         '#ffffff',
       )
     }
@@ -271,11 +313,12 @@ export class NpcManager {
     enabled: boolean,
     low: boolean,
   ) {
+    this.elapsed += dt
     for (const mesh of this.groups) mesh.count = 0
     this.shadows.count = 0
     this.shadows.instanceMatrix.needsUpdate = true
     this.near.length = 0
-    if (third) this.draw(p.x, height, p.z, heading, phase, -1, '')
+    if (third) this.draw(p.x, height, p.z, heading, phase, -1, '#197176', true, -1)
     if (enabled)
       for (const w of this.walkers) {
         if (low && w.id % 3 !== 0) continue
@@ -284,14 +327,17 @@ export class NpcManager {
         if (u < w.min || u > w.max || this.walls.blocked(w.alongZ ? w.x : u, w.alongZ ? u : w.z))
           w.speed *= -1
         else w[axis] = u
-        if (distance(w, p) > (low ? 42 : 75)) continue
+        const range = distance(w, p)
+        if (range > (low ? 42 : 75)) continue
         w.stride += dt * 6.1 * Math.abs(w.speed)
         w.heading = (w.alongZ ? 0 : Math.PI / 2) + (w.speed > 0 ? Math.PI : 0)
         const c = w.index === 3 ? '#9c4939' : colors[(w.id + w.index) % colors.length]
-        this.draw(w.x, 0, w.z, w.heading, w.stride, w.index, c)
+        this.draw(w.x, 0, w.z, w.heading, w.stride, w.index, c, range < (low ? 10 : 15), w.id)
         this.near.push(w)
       }
     for (const mesh of this.groups) {
+      mesh.visible = mesh.count > 0
+      if (!mesh.visible) continue
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     }

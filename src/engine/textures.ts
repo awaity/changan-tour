@@ -32,11 +32,70 @@ export function paving(kind: 'dust' | 'stone' | 'brick' | 'pool') {
           ctx.fillRect(x + 1, y + 1, a - 3, 1.8)
           ctx.fillStyle = '#51352733'
           ctx.fillRect(x + 1, y + b - 3, a - 2, 2)
+          if (kind === 'stone') {
+            for (let k = 0; k < 13; k++) {
+              const p = x + rand() * a,
+                q = y + rand() * b
+              ctx.fillStyle = rand() < 0.5 ? '#6648260a' : '#fffbea13'
+              ctx.beginPath()
+              ctx.ellipse(p, q, rand() * 26, rand() * 9, rand() * 0.6, 0, Math.PI * 2)
+              ctx.fill()
+            }
+            if (rand() < 0.4) {
+              ctx.beginPath()
+              let u = x + rand() * a
+              ctx.moveTo(u, y)
+              for (let k = 1; k < 8; k++) {
+                u += rand() * 10 - 5
+                ctx.lineTo(u, y + k * 3)
+              }
+              ctx.lineWidth = 0.8
+              ctx.strokeStyle = '#56453447'
+              ctx.stroke()
+            }
+          }
         }
     }
     for (let i = 0; i < 21000; i++) {
       ctx.fillStyle = rand() < 0.5 ? '#4d301715' : '#fff1c822'
       ctx.fillRect(rand() * 512, rand() * 512, rand() * (kind === 'pool' ? 48 : 5), rand() * 3)
+    }
+  })
+}
+// 叶簇 alpha 裁剪，白色角标供同一批次中的树枝、树干采样。
+export function foliage() {
+  const rand = random(313)
+  return painted(256, 256, (c) => {
+    c.fillStyle = '#fff'
+    c.fillRect(0, 0, 10, 10)
+    for (let i = 0; i < 36; i++) {
+      const r = Math.sqrt(rand()) * 86,
+        a = rand() * Math.PI * 2,
+        x = 128 + r * Math.sin(a),
+        y = 128 + r * Math.cos(a)
+      c.lineWidth = 1.5
+      c.strokeStyle = '#756355'
+      c.beginPath()
+      c.moveTo(128, 136)
+      c.lineTo(x, y)
+      c.stroke()
+      for (let j = 0; j < 96; j++) {
+        const t = rand() * Math.PI * 2,
+          s = Math.sqrt(rand()) * 34,
+          shade = ~~(154 + rand() * 100)
+        c.fillStyle = `rgb(${shade} ${shade} ${shade})`
+        c.beginPath()
+        c.ellipse(
+          x + s * Math.cos(t),
+          y + s * Math.sin(t),
+          3 + rand() * 6,
+          2 + rand() * 2,
+          t,
+          0,
+          Math.PI * 2,
+        )
+        c.fill()
+      }
     }
   })
 }
@@ -51,11 +110,48 @@ export function plaque(text: string) {
     ctx.strokeRect(10, 10, 492, 154)
     ctx.lineWidth = 2
     ctx.strokeRect(20, 20, 472, 134)
+    for (const x of [26, 486])
+      for (const y of [26, 148]) {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(Math.PI / 4)
+        ctx.fillStyle = '#dda658'
+        ctx.fillRect(-7, -7, 14, 14)
+        ctx.restore()
+      }
     ctx.font = 'bold 112px "Ma Shan Zheng", "Noto Serif CJK SC",serif'
+    ctx.shadowColor = '#0008'
+    ctx.shadowOffsetX = 4
+    ctx.shadowOffsetY = 6
+    ctx.shadowBlur = 2
     ctx.fillStyle = '#ffdf81'
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'center'
     ctx.fillText(text, 256, 92, 438)
+  })
+}
+export function lanternSilk() {
+  return painted(256, 128, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 128)
+    g.addColorStop(0, '#682319')
+    g.addColorStop(0.28, '#e73b19')
+    g.addColorStop(0.53, '#ff782d')
+    g.addColorStop(0.79, '#e13b19')
+    g.addColorStop(1, '#71221c')
+    c.fillStyle = g
+    c.fillRect(0, 0, 256, 128)
+    for (let x = 0; x < 256; x += 16) {
+      c.fillStyle = '#761510a2'
+      c.fillRect(x, 0, 2, 128)
+      c.fillStyle = '#fff19e59'
+      c.fillRect(x + 2, 0, 1.5, 128)
+    }
+    for (const y of [23, 27, 99, 103]) {
+      c.fillStyle = '#ffd96b'
+      c.fillRect(0, y, 256, 1.72)
+    }
+    c.fillStyle = '#6d1f151e'
+    for (let y = 0; y < 128; y += 3) c.fillRect(0, y, 256, 1)
   })
 }
 export function flagTexture() {

@@ -3,13 +3,26 @@ import { districts, gates, markets, places, xs, zs } from '../data/city'
 import type { District, Gate, Light, Point, Profile, Site } from '../data/types'
 import { Obstacles } from './Obstacles'
 import { Batches, box, dispose, matrix, random } from './geometry'
-import { flagTexture, halo, paving, plaque } from './textures'
-import { gatehouse, grove, hall, lamp, silhouette, stall, tower, tree } from './architecture'
+import { flagTexture, foliage, halo, lanternSilk, paving, plaque } from './textures'
+import { paintedTimber } from './finishes'
+import {
+  gatehouse,
+  grove,
+  hall,
+  lamp,
+  lanternFrame,
+  passage,
+  silhouette,
+  stall,
+  tower,
+  tree,
+} from './architecture'
 
 const both = [-1, 1],
   turn = Math.PI / 2
 const slab = new T.PlaneGeometry().rotateX(-turn)
-const lanternGeo = new T.SphereGeometry(0.5, 10, 8)
+const lanternGeo = new T.SphereGeometry(0.5, 16, 8)
+const farLanternGeo = new T.SphereGeometry(0.5, 8, 5)
 const colored = new T.MeshLambertMaterial()
 const tint = '#ffffff'
 export class CityBuilder {
@@ -19,10 +32,22 @@ export class CityBuilder {
   readonly sites: Site[]
   readonly lanterns: Point[] = []
   readonly stoves: Point[] = []
-  readonly lamps = new T.MeshLambertMaterial({ color: '#ff3616', emissive: '#ff3c0e' })
+  private readonly silk = lanternSilk()
+  readonly lamps = new T.MeshLambertMaterial({
+    map: this.silk,
+    emissiveMap: this.silk,
+    emissive: '#ffcd86',
+  })
   readonly cloth = new T.MeshLambertMaterial({ side: T.DoubleSide, map: flagTexture() })
   readonly grid = new T.GridHelper(1040, 104, 0xc36f32, 0xfac663)
   private readonly wave = { value: 0 }
+  private readonly timber = paintedTimber()
+  private readonly leaves = new T.MeshLambertMaterial({
+    map: foliage(),
+    vertexColors: true,
+    alphaTest: 0.48,
+    side: T.DoubleSide,
+  })
   private readonly rng = random(52)
   private readonly signs = new Map<string, T.Material>()
   private readonly water = new T.MeshLambertMaterial({ map: paving('pool') })
@@ -114,15 +139,18 @@ export class CityBuilder {
     )
   }
   private lantern(x: number, y: number, z: number, size = 1) {
+    const body = matrix(x, y, z, 0.59 * size, 0.79 * size, 0.59 * size)
     this.batches.put(
-      'lantern',
-      () => lanternGeo,
-      matrix(x, y, z, 0.59 * size, 0.79 * size, 0.59 * size),
+      'lantern-frame',
+      lanternFrame,
+      matrix(x, y, z, size, size, size),
       tint,
-      113,
-      this.lamps,
+      32,
+      undefined,
       false,
     )
+    this.batches.put('lantern', () => lanternGeo, body, tint, 32, this.lamps, false)
+    this.batches.put('lantern-far', () => farLanternGeo, body, tint, 113, this.lamps, false, 32)
     this.batches.put(
       'glow',
       () => new T.PlaneGeometry(),
@@ -163,6 +191,8 @@ export class CityBuilder {
       tint,
       43,
       137,
+      undefined,
+      this.leaves,
     )
     this.walls.add(x, z, s * 0.44, s * 0.44, 4 * s)
   }
@@ -176,6 +206,7 @@ export class CityBuilder {
       rich ? 47 : 37,
       rich ? 185 : 105,
       site,
+      this.timber,
     )
     const w = (rich ? 19 : 10) * scale,
       d = (rich ? 9 : 7) * scale,
@@ -233,8 +264,17 @@ export class CityBuilder {
       this.cube(c, a, y, b, w, height, d, angle)
     }
     const posts = primary ? [-14, -5.25, 5.25, 14] : [-8.75, -2.8, 2.8, 8.75]
-    const gaps = primary ? [-10.5, -6.5, -3.7, 3.7, 6.5, 10.5] : [-7, -3.9, -2.1, 2.1, 3.9, 7]
-    if (primary) gaps.splice(0, 6, -15.6, -11.5, -9, -4.8, -3.2, 3.2, 4.8, 9, 11.5, 15.6)
+    const gaps = primary
+      ? [-15.6, -11.5, -9, -4.8, -3.2, 3.2, 4.8, 9, 11.5, 15.6]
+      : [-7, -3.9, -2.1, 2.1, 3.9, 7]
+    this.batches.put(
+      'passage' + span,
+      () => passage(gaps, span, door, h),
+      matrix(x, 0, z, 1, 1, 1, angle),
+      tint,
+      66,
+      this.timber,
+    )
     const bounds = [-span / 2, ...gaps, span / 2]
     for (let i = 0; i < bounds.length; i += 2) {
       const u = (bounds[i] + bounds[i + 1]) / 2,
@@ -263,6 +303,7 @@ export class CityBuilder {
       72,
       195,
       g.id,
+      this.timber,
     )
     for (const s of both) {
       const [a, b] = at(0, s * 4.56)
@@ -442,7 +483,17 @@ export class CityBuilder {
       return
     }
     if (w.name === '晋昌坊' && p.palace) {
-      this.batches.put('pagoda', tower, matrix(x, 0, z - 8), tint, 208, undefined, true, 0, 'cien')
+      this.batches.put(
+        'pagoda',
+        tower,
+        matrix(x, 0, z - 8),
+        tint,
+        208,
+        this.timber,
+        true,
+        0,
+        'cien',
+      )
       this.walls.add(x, z - 8, 8, 8, 21)
       for (const s of both) {
         this.house(x + s * 18, z + 8, 0.94, true)
@@ -479,21 +530,21 @@ export class CityBuilder {
   }
   private shop(x: number, z: number, yaw: number, index: number) {
     const side = Math.abs(Math.sin(yaw)) > 0.5
-    this.batches.put('stall' + index, () => stall(index), matrix(x, 0, z, 1, 1, 1, yaw), tint, 98)
+    const goods = this.period.shops[index % this.period.shops.length]
+    this.batches.put(
+      'stall' + index,
+      () => stall(index, goods),
+      matrix(x, 0, z, 1, 1, 1, yaw),
+      tint,
+      98,
+    )
     this.walls.add(x, z, side ? 2 : 4.3, side ? 4.3 : 2, 3.1)
     const dx = Math.sin(yaw),
       dz = Math.cos(yaw)
-    this.sign(
-      this.period.shops[index % this.period.shops.length],
-      x + dx * 1.56,
-      2.54,
-      z + dz * 1.56,
-      2.6,
-      yaw,
-    )
+    this.sign(goods, x + dx * 1.56, 2.54, z + dz * 1.56, 2.6, yaw)
     this.lantern(x + dz * 1.92 + dx, 2.07, z - dx * 1.92 + dz, 0.75)
     this.lanterns.push({ x: x + dx * 2, z: z + dz * 2 })
-    if (index % 3 === 1) this.stoves.push({ x: x - dx * 1.6, z: z - dz * 1.6 })
+    if (/饼|食|茶/.test(goods)) this.stoves.push({ x: x - dx * 1.6, z: z - dz * 1.6 })
   }
   private market(m: Site) {
     this.enclosure(m, true)
@@ -556,6 +607,7 @@ export class CityBuilder {
     this.batches.finish()
   }
   light(light: Light) {
+    this.timber.emissiveIntensity = { day: 0, dusk: 0.61, night: 1.12 }[light]
     this.lamps.emissiveIntensity = { day: 0.19, dusk: 1.2, night: 2.15 }[light]
     this.glow.opacity = { day: 0, dusk: 0.6, night: 1 }[light]
     this.glow.visible = light !== 'day'

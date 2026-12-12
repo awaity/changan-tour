@@ -141,17 +141,18 @@ export class Environment {
     this.sky.material.needsUpdate = true
     this.fog.color.set(palettes[light][2])
     this.sun.color.set(night ? '#94cafd' : day ? '#ffedc9' : '#ff9756')
-    this.ambient.color.set(night ? '#8cb9ed' : day ? '#fffaff' : '#ffd7cf')
-    this.ambient.groundColor.set(night ? '#5871b3' : day ? '#f4d3b6' : '#ea9774')
-    this.sun.intensity = night ? 0.58 : day ? 2.08 : 1.86
-    this.ambient.intensity = night ? 0.68 : day ? 1.78 : 1.25
+    this.ambient.color.set(night ? '#8cb9ed' : day ? '#e9f3ff' : '#ffd7cf')
+    this.ambient.groundColor.set(night ? '#5871b3' : day ? '#e8bea0' : '#ea9774')
+    this.sun.intensity = night ? 0.58 : day ? 2.49 : 1.86
+    this.ambient.intensity = night ? 0.68 : day ? 1.58 : 1.25
     this.daylight.set(52, day ? 68 : 24, 34)
   }
   update(p: T.Vector3, t: number, stoves: Point[], effects: boolean, low: boolean) {
     this.sky.position.copy(p)
     this.sun.target.position.set(Math.round(p.x), 0, Math.round(p.z))
     this.sun.position.copy(this.sun.target.position).add(this.daylight)
-    this.fog.density = (low ? 0.018 : 0.012) * (this.light === 'night' ? 1.3 : 1)
+    // 近景保留朱漆与檐下的明暗层次；远景仍需在剔除距离以前融入天际。
+    this.fog.density = (low ? 0.013 : 0.0086) * (this.light === 'night' ? 1.45 : 1)
     this.flight.visible = this.vapor.visible = effects
     if (!effects) return
     const attr = this.birds.attributes.position

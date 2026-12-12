@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { InstancedMesh } from 'three'
 import { CityBuilder } from '../src/engine/CityBuilder'
 import { NpcManager } from '../src/engine/NpcManager'
+import { gatehouse, hall, tower } from '../src/engine/architecture'
+import { figure } from '../src/engine/figures'
 import { periods } from '../src/engine/TimelineManager'
 import { routes, TourGuideManager } from '../src/engine/TourGuideManager'
 import { currentName, distance, pose, gates, districts } from '../src/data/city'
@@ -22,6 +24,48 @@ const events: Events = {
   locate: noop,
   notify: noop,
 }
+test('近景人物与楼阁 · 图集没有缺失或越界的 UV，模型数据有效', () => {
+  for (const g of [
+    gatehouse(),
+    hall(2, true),
+    hall(),
+    tower(),
+    ...Array.from({ length: 7 }, (_, i) => figure(i - 1)),
+  ]) {
+    const { position, uv, normal } = g.attributes
+    assert.equal(uv.count, position.count)
+    assert.equal(normal.count, position.count)
+    assert.ok(uv.array.every((v) => v >= 0 && v <= 1))
+    assert.ok(uv.array.some((v) => v > 0.25 && v < 0.75))
+    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite))
+    g.dispose()
+  }
+})
+test('行人分级 · 高低配切换无重影，第一人称隐藏主角', () => {
+  const city = new CityBuilder(periods.high)
+  city.buildGround()
+  city.buildDistricts()
+  const people = new NpcManager(periods.high, city.walls)
+  const p = pose(0, 398)
+  for (const low of [false, true, false]) {
+    people.update(0, p, 0, 0, 0, true, true, low)
+    const visible = people.root.children.filter(
+      (o): o is InstancedMesh => o instanceof InstancedMesh && !!o.name && o.visible,
+    )
+    const count = (part: string) => visible.find((mesh) => mesh.name === part)?.count ?? 0
+    assert.equal(count('hero'), 1)
+    assert.equal(
+      visible.reduce((n, m) => n + m.count, 0),
+      5 * (people.near.length + 1),
+    )
+    assert.ok(count('man') + count('woman') > 0)
+    assert.ok(count('书生') > 0)
+  }
+  people.update(0, p, 0, 0, 0, false, false, false)
+  assert.ok(people.root.children.every((m) => !(m instanceof InstancedMesh) || m.count === 0))
+  people.dispose()
+  city.dispose()
+})
 for (const era of Object.values(periods)) {
   const city = new CityBuilder(era)
   city.buildGround()

@@ -10,6 +10,7 @@ export function random(seed: number) {
 }
 export const box = new T.BoxGeometry()
 const rock = new T.DodecahedronGeometry(0.5)
+const oval = new T.SphereGeometry(0.5, 12, 8)
 const tube = new T.CylinderGeometry(0.5, 0.5, 1, 8)
 const temp = new T.Object3D()
 export function matrix(
@@ -35,18 +36,25 @@ export class Model {
   private rgb: number[] = []
   private normals: number[] = []
   private index: number[] = []
-  add(g: T.BufferGeometry, color: string, m: T.Matrix4) {
+  private uv: number[] = []
+  // 只有贴图构件占用 UV，未展开的顶点取图集左上角的白色留边。
+  private uvStart() {
+    while (this.uv.length < (this.pos.length / 3) * 2) this.uv.push(0.01, 0.99)
+  }
+  add(g: T.BufferGeometry, color: string, m: T.Matrix4, mapped = false) {
     const { position, normal } = g.attributes
     const offset = this.pos.length / 3,
       c = new T.Color(color),
       v = new T.Vector3(),
       n = new T.Matrix3().getNormalMatrix(m)
+    if (mapped) this.uvStart()
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(m)
       this.pos.push(v.x, v.y, v.z)
       v.fromBufferAttribute(normal, i).applyNormalMatrix(n)
       this.normals.push(v.x, v.y, v.z)
       this.rgb.push(c.r, c.g, c.b)
+      if (mapped) this.uv.push(g.attributes.uv.getX(i), g.attributes.uv.getY(i))
     }
     for (let i = 0; i < (g.index?.count ?? position.count); i++)
       this.index.push(offset + (g.index?.getX(i) ?? i))
@@ -56,6 +64,45 @@ export class Model {
   }
   round(c: string, ...args: Parameters<typeof matrix>) {
     this.add(rock, c, matrix(...args))
+  }
+  oval(c: string, ...args: Parameters<typeof matrix>) {
+    this.add(oval, c, matrix(...args))
+  }
+  // 按闭合截面放样。接缝两侧保留独立 UV，但共享法线，避免衣袍背后出现亮线。
+  loft(
+    c: string,
+    sides: number,
+    rings: number,
+    point: (u: number, row: number) => number[],
+    uv?: (u: number, row: number) => number[],
+  ) {
+    const g = new T.BufferGeometry(),
+      points: number[] = [],
+      indices: number[] = [],
+      coords: number[] = []
+    const stride = sides + 1
+    for (let j = 0; j < rings; j++)
+      for (let i = 0; i <= sides; i++) {
+        const k = j * stride + i
+        points.push(...point(i / sides, j))
+        if (uv) coords.push(...uv(i / sides, j))
+        if (j && i < sides) indices.push(k - stride, k, k + 1, k - stride, k + 1, k + 1 - stride)
+      }
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(coords, 2))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    const n = g.attributes.normal,
+      v = new T.Vector3(),
+      other = new T.Vector3()
+    for (let i = 0; i < rings * stride; i += stride) {
+      v.fromBufferAttribute(n, i)
+        .add(other.fromBufferAttribute(n, i + sides))
+        .normalize()
+      n.setXYZ(i, v.x, v.y, v.z)
+      n.setXYZ(i + sides, v.x, v.y, v.z)
+    }
+    this.add(g, c, new T.Matrix4(), !!uv)
   }
   post(
     c: string,
@@ -88,7 +135,12 @@ export class Model {
       new T.Matrix4().compose(start.lerp(end, 0.5), rot, new T.Vector3(r, dir.length(), r)),
     )
   }
-  quad(c: string, a: number[], b: number[], d: number[], e: number[]) {
+  quad(c: string, a: number[], b: number[], d: number[], e: number[], region?: number[]) {
+    if (region) {
+      this.uvStart()
+      const [u, v, w, h] = region
+      this.uv.push(u, v, u + w, v, u + w, v + h, u, v + h)
+    }
     const i = this.pos.length / 3,
       color = new T.Color(c)
     const origin = new T.Vector3().fromArray(a)
@@ -104,8 +156,12 @@ export class Model {
     }
     this.index.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
-  finish() {
+  finish(mapped = false) {
     const g = new T.BufferGeometry()
+    if (mapped || this.uv.length) {
+      this.uvStart()
+      g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    }
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))
     g.setAttribute('normal', new T.Float32BufferAttribute(this.normals, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3))
@@ -160,8 +216,9 @@ export class Batches {
     cut: number,
     reach: number,
     site?: string,
+    material: T.Material = this.palette,
   ) {
-    this.put(id, detail, m, tint, cut, this.palette, true, 0, site)
+    this.put(id, detail, m, tint, cut, material, true, 0, site)
     this.put(id + '-far', simple, m, tint, reach, this.palette, false, cut, site)
   }
   replace(site: string) {
@@ -169,8 +226,9 @@ export class Batches {
     this.last.x = Infinity
   }
   finish() {
-    for (const b of this.batches.values()) {
+    for (const [id, b] of this.batches) {
       const mesh = new T.InstancedMesh(b.geometry, b.material, b.items.length)
+      mesh.name = id
       mesh.castShadow = b.shadow
       mesh.receiveShadow = true
       mesh.frustumCulled = false

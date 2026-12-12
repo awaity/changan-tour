@@ -42,6 +42,7 @@ GitHub Pages 使用 `gh-pages` 分支的根目录。`main` 只保存源码；更
 
 - 顶部切换初唐、盛唐、晚唐。切换时结束旧导览并重建场景；当前位置变为障碍时回到南门。手动移动或打开对话会暂停导览，退出导览后恢复自由行走。
 - 「时辰」切换白天、黄昏、夜晚。控制面板中的「设置」包含行人、粒子、旗幡、网格、史迹标注、画质与声音。移动端默认低配、关闭大批粒子，关闭低配开关可恢复高配。行人关闭不影响主角。
+- 第三人称拉近镜头时，视线自动降至人物身前。可绕到正面看幞头、高髻和面部细节，也可到门楼下观察斗拱、彩绘梁枋和门板，夜间到太极宫看纸窗透光。
 - 默认静音。右上角音量图标或设置中解除静音，首次开启后才加载 Web Audio 模块。五声音阶拨弦、脚步、近市场的嘈杂环境声分别可控；它们是合成音色，不是唐代乐器或人声实录。
 
 ## 复原依据与边界
@@ -69,6 +70,8 @@ src/
     CameraController.ts             OrbitControls 轨道、PointerLockControls、键盘与触摸
     CityBuilder.ts · Obstacles.ts    造城与碰撞索引、GLTF 覆写
     geometry.ts · architecture.ts   构件、实例批次及远近模型
+    finishes.ts                     门板、瓦面、梁枋、窗纸图集和灯光遮罩
+    figures.ts · portrait.ts        人物曲面、角色衣饰、面部和织锦图集
     textures.ts · Environment.ts    材质、天空、日照、飞鸟和炊烟
     NpcManager.ts                   角色原型、行走动画与人设
     InteractionManager.ts           拾取、视线检测和点击/拖拽区分

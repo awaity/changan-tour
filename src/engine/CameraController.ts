@@ -170,13 +170,15 @@ export class CameraController {
     this.height = Math.max(0, this.height + this.velocity * dt)
     if (this.height === 0) this.velocity = 0
     if (this.mode === 'third') {
-      const target = new T.Vector3(p.x, 2.86 + this.height, p.z)
+      // 拉近时从城楼视线过渡到人物胸口，避免近景只看得到帽顶。
+      const eye = 1.13 + 1.73 * T.MathUtils.smoothstep(this.orbit.getDistance(), 2.8, 7.6)
+      const target = new T.Vector3(p.x, eye + this.height, p.z)
       this.rig.position.sub(this.orbit.target).add(target)
       this.orbit.target.copy(target)
       this.orbit.update()
       this.rig.position.y = Math.max(0.53, this.rig.position.y)
       const ratio = walls.sight(p, this.rig.position, target.y, this.rig.position.y)
-      const aim = new T.Vector3(p.x, this.height + Math.min(2.86, 1.41 + ratio * 2.35), p.z)
+      const aim = new T.Vector3(p.x, this.height + Math.min(eye, 1.41 + ratio * 2.35), p.z)
       this.camera.position.copy(aim).lerp(this.rig.position, Math.max(0.01, ratio))
       this.camera.lookAt(aim)
     } else this.camera.position.set(p.x, 1.68 + this.height, p.z)
